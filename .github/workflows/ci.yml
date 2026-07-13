@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  verify:
+    name: Lint + TypeCheck + Build
+    runs-on: ubuntu-latest
+
+    env:
+      # Env vars dummy para que `next build` no falle al parsear el schema de Zod.
+      # NO son credenciales reales — pasan la validación de formato pero no se
+      # conectan a ningún Supabase. Producción usa los secrets del provider de hosting.
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+      NEXT_PUBLIC_SUPABASE_URL: https://dummy-project.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy_anon_key_for_ci_build_only
+      SUPABASE_SERVICE_ROLE_KEY: dummy_service_role_key_for_ci_build_only
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          # BOILERPLATE: cache desactivado porque no hay pnpm-lock.yaml.
+          # En proyectos derivados: descomentar cache: 'pnpm'
+          # cache: 'pnpm'
+
+      - name: Install dependencies
+        # BOILERPLATE: sin --frozen-lockfile porque no existe lock file en la plantilla.
+        # En proyectos derivados: cambiar a --> pnpm install --frozen-lockfile
+        run: pnpm install #--frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: TypeCheck
+        run: pnpm typecheck
+
+      - name: Build
+        run: pnpm build
